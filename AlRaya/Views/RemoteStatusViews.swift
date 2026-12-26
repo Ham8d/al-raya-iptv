@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Maintenance lock screen triggered remotely from the Al-Raya Admin Panel.
 struct MaintenanceOverlayView: View {
+    @Environment(\.openURL) private var openURL
     let message: String
     let onRetry: () -> Void
 
@@ -25,7 +26,7 @@ struct MaintenanceOverlayView: View {
                         .font(.system(size: 20, weight: .bold))
                         .foregroundColor(.white)
 
-                    Text(message)
+                    Text(message.isEmpty ? "التطبيق تحت الصيانة حالياً لتحديث البثوث، يرجى المحاولة بعد قليل." : message)
                         .font(.system(size: 14))
                         .foregroundColor(AlRayaTheme.textSecondary)
                         .multilineTextAlignment(.center)
@@ -41,21 +42,51 @@ struct MaintenanceOverlayView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .padding(.horizontal, 24)
 
-                Button(action: onRetry) {
-                    Label("إعادة التحقق", systemImage: "arrow.clockwise")
-                        .font(.system(size: 15, weight: .bold))
+                VStack(spacing: 12) {
+                    Button {
+                        if let url = AppIntegrityGuard.telegramURL {
+                            openURL(url)
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "paperplane.fill")
+                                .font(.system(size: 17, weight: .bold))
+                            Text("قناة التليغرام")
+                                .font(.system(size: 16, weight: .bold))
+                        }
                         .foregroundColor(.white)
-                        .padding(.horizontal, 26)
-                        .padding(.vertical, 12)
-                        .background(AlRayaTheme.navyBright)
-                        .clipShape(Capsule())
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(Color(red: 0.14, green: 0.62, blue: 0.94))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: onRetry) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 15, weight: .bold))
+                            Text("إعادة التحقق")
+                                .font(.system(size: 15, weight: .bold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                        .background(AlRayaTheme.surfaceElevated)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(AlRayaTheme.border, lineWidth: 1)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                .padding(.horizontal, 24)
 
                 Text(AppIntegrityGuard.creditLine)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(AlRayaTheme.gold.opacity(0.9))
-                    .padding(.top, 8)
+                    .padding(.top, 6)
             }
         }
         .preferredColorScheme(.dark)
@@ -68,6 +99,15 @@ struct ForceUpdateOverlayView: View {
     @Environment(\.openURL) private var openURL
     let message: String
     let updateURLString: String
+    var onRetry: (() -> Void)? = nil
+
+    private var resolvedUpdateURL: URL? {
+        let trimmed = updateURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty, let url = URL(string: trimmed) {
+            return url
+        }
+        return AppIntegrityGuard.telegramURL
+    }
 
     var body: some View {
         ZStack {
@@ -76,16 +116,20 @@ struct ForceUpdateOverlayView: View {
             VStack(spacing: 20) {
                 AppLogoBadge(size: 110, showGlow: true)
 
+                Text(AppIntegrityGuard.appName)
+                    .font(.system(size: 26, weight: .heavy))
+                    .foregroundColor(.white)
+
                 VStack(spacing: 12) {
                     Image(systemName: "arrow.down.circle.fill")
                         .font(.system(size: 36))
                         .foregroundColor(AlRayaTheme.gold)
 
-                    Text("تحديث جديد متوفر")
+                    Text("تحديث إجباري متوفر")
                         .font(.system(size: 21, weight: .heavy))
                         .foregroundColor(.white)
 
-                    Text(message)
+                    Text(message.isEmpty ? "يتوفر إصدار جديد من تطبيق الراية، يرجى التحديث للمتابعة." : message)
                         .font(.system(size: 14))
                         .foregroundColor(AlRayaTheme.textSecondary)
                         .multilineTextAlignment(.center)
@@ -100,21 +144,53 @@ struct ForceUpdateOverlayView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .padding(.horizontal, 24)
 
-                if let url = URL(string: updateURLString), !updateURLString.isEmpty {
-                    Button {
-                        openURL(url)
-                    } label: {
-                        Label("تحميل التحديث الآن", systemImage: "arrow.down.to.line")
-                            .font(.system(size: 16, weight: .bold))
+                VStack(spacing: 12) {
+                    if let url = resolvedUpdateURL {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "arrow.down.to.line")
+                                    .font(.system(size: 16, weight: .bold))
+                                Text("تحميل التحديث الآن")
+                                    .font(.system(size: 16, weight: .bold))
+                            }
                             .foregroundColor(.black)
                             .frame(maxWidth: .infinity)
                             .frame(height: 50)
                             .background(AlRayaTheme.gold)
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 24)
+
+                    if let onRetry = onRetry {
+                        Button(action: onRetry) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 14, weight: .bold))
+                                Text("إعادة التحقق")
+                                    .font(.system(size: 14, weight: .bold))
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(AlRayaTheme.surfaceElevated)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(AlRayaTheme.border, lineWidth: 1)
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
+                .padding(.horizontal, 24)
+
+                Text(AppIntegrityGuard.creditLine)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(AlRayaTheme.gold.opacity(0.9))
+                    .padding(.top, 4)
             }
         }
         .preferredColorScheme(.dark)

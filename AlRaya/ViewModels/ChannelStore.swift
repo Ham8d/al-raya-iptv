@@ -51,8 +51,10 @@ final class ChannelStore: ObservableObject {
 
     var needsForceUpdate: Bool {
         guard remoteConfig.forceUpdate else { return false }
+        let target = remoteConfig.minAppVersion.trimmingCharacters(in: .whitespacesAndNewlines)
+        if target.isEmpty { return true }
         let current = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
-        return current.compare(remoteConfig.minAppVersion, options: .numeric) == .orderedAscending
+        return current.compare(target, options: .numeric) != .orderedDescending
     }
 
     // MARK: - Indexed & Prioritized Collections

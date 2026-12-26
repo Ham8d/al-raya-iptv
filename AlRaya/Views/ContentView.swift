@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var store: ChannelStore
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: Int = 0
 
     var body: some View {
@@ -14,7 +15,9 @@ struct ContentView: View {
                 ForceUpdateOverlayView(
                     message: store.remoteConfig.updateMessage,
                     updateURLString: store.remoteConfig.updateUrl
-                )
+                ) {
+                    Task { await store.refreshAdminFeed() }
+                }
             } else {
                 TabView(selection: $selectedTab) {
                     HomeView(onOpenSettings: { selectedTab = 4 })
@@ -56,6 +59,11 @@ struct ContentView: View {
         }
         .task {
             await store.loadInitialDataIfNeeded()
+        }
+        .onChange(of: scenePhase) { newPhase in
+            if newPhase == .active {
+                Task { await store.refreshAdminFeed() }
+            }
         }
     }
 }

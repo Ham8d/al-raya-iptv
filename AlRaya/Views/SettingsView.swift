@@ -17,7 +17,6 @@ struct SettingsView: View {
                         VStack(spacing: 22) {
                             brandingHeroCard
                             linksCardSection
-                            recentlyWatchedSection
                             rightsFooterBadge
                         }
                         .padding(.horizontal, 18)
@@ -81,7 +80,21 @@ struct SettingsView: View {
 
     private var linksCardSection: some View {
         VStack(spacing: 12) {
-            // 1. Telegram Channel
+            // 1. Recently Watched -> dedicated page inside button
+            NavigationLink {
+                RecentlyWatchedView()
+            } label: {
+                actionRowContent(
+                    icon: "clock.arrow.circlepath",
+                    iconBg: AlRayaTheme.gold,
+                    title: "المشاهدة مؤخراً",
+                    badgeCount: store.recentChannels.count,
+                    trailingIcon: "chevron.left"
+                )
+            }
+            .buttonStyle(.plain)
+
+            // 2. Telegram Channel (title only, no URL subtitle)
             Button {
                 if let url = AppIntegrityGuard.telegramURL {
                     openURL(url)
@@ -91,13 +104,12 @@ struct SettingsView: View {
                     icon: "paperplane.fill",
                     iconBg: Color(red: 0.14, green: 0.62, blue: 0.94),
                     title: "قناة التليغرام",
-                    subtitle: AppIntegrityGuard.telegramDisplay,
                     trailingIcon: "arrow.up.left.square.fill"
                 )
             }
             .buttonStyle(.plain)
 
-            // 2. Official Website
+            // 3. Official Website (title only, no URL subtitle)
             Button {
                 if let url = AppIntegrityGuard.websiteURL {
                     openURL(url)
@@ -107,13 +119,12 @@ struct SettingsView: View {
                     icon: "globe",
                     iconBg: AlRayaTheme.navyBright,
                     title: "موقعنا",
-                    subtitle: AppIntegrityGuard.websiteDisplay,
                     trailingIcon: "arrow.up.left.square.fill"
                 )
             }
             .buttonStyle(.plain)
 
-            // 3. Share App Link
+            // 4. Share App Link
             ShareLink(
                 item: AppIntegrityGuard.shareURL,
                 subject: Text(AppIntegrityGuard.appName),
@@ -123,7 +134,6 @@ struct SettingsView: View {
                     icon: "square.and.arrow.up.fill",
                     iconBg: Color(red: 0.15, green: 0.76, blue: 0.44),
                     title: "شارك التطبيق",
-                    subtitle: "مشاركة التطبيق مع أصدقائك",
                     trailingIcon: "chevron.left"
                 )
             }
@@ -131,96 +141,41 @@ struct SettingsView: View {
         }
     }
 
-    private var recentlyWatchedSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                HStack(spacing: 8) {
-                    Image(systemName: "clock.arrow.circlepath")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(AlRayaTheme.gold)
-                    Text("شاهدته مؤخراً")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.white)
-                }
-
-                Spacer()
-
-                if !store.recentChannels.isEmpty {
-                    Text("\(store.recentChannels.count) قناة")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(AlRayaTheme.gold)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(AlRayaTheme.goldSoft)
-                        .clipShape(Capsule())
-                }
-            }
-            .padding(.horizontal, 4)
-
-            if store.recentChannels.isEmpty {
-                HStack(spacing: 12) {
-                    Image(systemName: "tv")
-                        .font(.system(size: 20))
-                        .foregroundColor(AlRayaTheme.textSecondary)
-                    Text("لم تشاهد أي قناة مؤخراً بعد، ستظهر آخر القنوات التي تشغلها هنا.")
-                        .font(.system(size: 13))
-                        .foregroundColor(AlRayaTheme.textSecondary)
-                    Spacer()
-                }
-                .padding(16)
-                .background(AlRayaTheme.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(AlRayaTheme.border, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            } else {
-                LazyVStack(spacing: 10) {
-                    ForEach(store.recentChannels.prefix(15)) { channel in
-                        ChannelRowView(
-                            channel: channel,
-                            isFavorite: store.isFavorite(channel),
-                            onTap: { store.play(channel) },
-                            onToggleFavorite: { store.toggleFavorite(channel) }
-                        )
-                    }
-                }
-            }
-        }
-    }
-
     private func actionRowContent(
         icon: String,
         iconBg: Color,
         title: String,
-        subtitle: String,
+        badgeCount: Int? = nil,
         trailingIcon: String
     ) -> some View {
         HStack(spacing: 14) {
             ZStack {
                 Circle()
                     .fill(iconBg.opacity(0.20))
-                    .frame(width: 48, height: 48)
+                    .frame(width: 46, height: 46)
                     .overlay(
                         Circle().stroke(iconBg.opacity(0.55), lineWidth: 1)
                     )
                 Image(systemName: icon)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 19, weight: .semibold))
                     .foregroundColor(iconBg)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.white)
-
-                Text(subtitle)
-                    .font(.system(size: 13))
-                    .foregroundColor(AlRayaTheme.textSecondary)
-                    .lineLimit(1)
-            }
+            Text(title)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.white)
 
             Spacer()
+
+            if let count = badgeCount, count > 0 {
+                Text("\(count)")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundColor(AlRayaTheme.gold)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(AlRayaTheme.goldSoft)
+                    .clipShape(Capsule())
+            }
 
             Image(systemName: trailingIcon)
                 .font(.system(size: 15, weight: .semibold))
@@ -253,5 +208,47 @@ struct SettingsView: View {
         )
         .clipShape(Capsule())
         .padding(.top, 6)
+    }
+}
+
+/// Dedicated page opened from the "المشاهدة مؤخراً" button inside Settings.
+struct RecentlyWatchedView: View {
+    @EnvironmentObject private var store: ChannelStore
+
+    var body: some View {
+        ZStack {
+            AlRayaTheme.backgroundGradient.ignoresSafeArea()
+
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    if store.recentChannels.isEmpty {
+                        EmptyStateView(
+                            icon: "clock",
+                            title: "لا توجد قنوات شاهدتها مؤخراً",
+                            subtitle: "ستظهر هنا آخر القنوات التي قمت بتشغيلها تلقائياً."
+                        )
+                    } else {
+                        ForEach(store.recentChannels) { channel in
+                            ChannelRowView(
+                                channel: channel,
+                                isFavorite: store.isFavorite(channel),
+                                onTap: { store.play(channel) },
+                                onToggleFavorite: { store.toggleFavorite(channel) }
+                            )
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
+            }
+        }
+        .navigationTitle("المشاهدة مؤخراً")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                AppLogoBadge(size: 28)
+            }
+        }
     }
 }
