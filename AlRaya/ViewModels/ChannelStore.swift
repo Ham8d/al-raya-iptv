@@ -74,6 +74,20 @@ final class ChannelStore: ObservableObject {
         return Array(countries.prefix(12))
     }
 
+    var todChannels: [TVChannel] {
+        allAvailableChannels
+            .filter { $0.isBeINChannel }
+            .sorted { lhs, rhs in
+                let lArab = IPTVLocalization.arabCountrySet.contains(lhs.countryCode)
+                let rArab = IPTVLocalization.arabCountrySet.contains(rhs.countryCode)
+                if lArab != rArab { return lArab }
+                let lSports = lhs.categories.contains { $0.lowercased() == "sports" }
+                let rSports = rhs.categories.contains { $0.lowercased() == "sports" }
+                if lSports != rSports { return lSports }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            }
+    }
+
     // MARK: - Loading & Refreshing
 
     func loadInitialDataIfNeeded() async {

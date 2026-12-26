@@ -145,6 +145,26 @@ struct TVChannel: Identifiable, Hashable, Codable {
         IPTVLocalization.categoryNameAr(for: primaryCategoryID)
     }
 
+    private static let beINRegexPattern = #"(?i)(?:^|[^a-z])bein(?![a-z]*ing\b)(?:$|[^a-z]|sport|movie|series|drama|box|max|xtra|extra|news|hd|4k|en|ar|fr|tr|us|qa|mena|global|junior|gourmet|iz|connect|tod)"#
+
+    var isBeINChannel: Bool {
+        if name.range(of: Self.beINRegexPattern, options: .regularExpression) != nil {
+            return true
+        }
+        if id.range(of: Self.beINRegexPattern, options: .regularExpression) != nil {
+            return true
+        }
+        for alt in altNames {
+            if alt.range(of: Self.beINRegexPattern, options: .regularExpression) != nil
+                || alt.contains("بي إن")
+                || alt.contains("بي ان")
+                || alt.contains("بين سبورت") {
+                return true
+            }
+        }
+        return false
+    }
+
     func matches(query: String) -> Bool {
         if name.localizedCaseInsensitiveContains(query) { return true }
         if countryNameAr.localizedCaseInsensitiveContains(query) { return true }

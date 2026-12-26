@@ -88,6 +88,15 @@ struct HomeView: View {
                     placeholder: "ابحث عن أي قناة أو دولة في العالم..."
                 )
 
+                if searchText.isEmpty && selectedCountryCode == nil && selectedCategoryID == nil {
+                    NavigationLink {
+                        TODView()
+                    } label: {
+                        TODSectionBannerCard(channelCount: store.todChannels.count)
+                    }
+                    .buttonStyle(.plain)
+                }
+
                 if searchText.isEmpty && selectedCountryCode == nil && selectedCategoryID == nil && !store.recentChannels.isEmpty {
                     recentChannelsShelf
                 }

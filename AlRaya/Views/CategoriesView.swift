@@ -17,6 +17,11 @@ struct CategoriesView: View {
         }
     }
 
+    private var showsTODCard: Bool {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q.isEmpty || "tod".contains(q) || "bein".contains(q) || q.contains("tod") || q.contains("bein")
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -27,7 +32,16 @@ struct CategoriesView: View {
                         SearchBarView(text: $searchText, placeholder: "ابحث في التصنيفات...")
                             .padding(.top, 6)
 
-                        if filteredCategories.isEmpty {
+                        if showsTODCard {
+                            NavigationLink {
+                                TODView()
+                            } label: {
+                                TODSectionBannerCard(channelCount: store.todChannels.count)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if filteredCategories.isEmpty && !showsTODCard {
                             EmptyStateView(
                                 icon: "square.grid.2x2",
                                 title: "لا توجد تصنيفات",
