@@ -83,11 +83,27 @@ struct HomeView: View {
                     placeholder: "ابحث عن أي قناة في التطبيق..."
                 )
 
-                if searchText.isEmpty && selectedCategoryID == nil {
+                if store.remoteConfig.bannerEnabled && !store.remoteConfig.bannerText.isEmpty {
+                    AnnouncementBannerCard(
+                        text: store.remoteConfig.bannerText,
+                        link: store.remoteConfig.bannerLink
+                    )
+                }
+
+                if searchText.isEmpty && selectedCategoryID == nil && !store.featuredMatches.isEmpty {
+                    FeaturedMatchesShelf(matches: store.featuredMatches) { match in
+                        store.playMatch(match)
+                    }
+                }
+
+                if searchText.isEmpty && selectedCategoryID == nil && store.remoteConfig.todSectionEnabled {
                     NavigationLink {
                         TODView()
                     } label: {
-                        TODSectionBannerCard(channelCount: store.todChannels.count)
+                        TODSectionBannerCard(
+                            channelCount: store.todChannels.count,
+                            title: store.remoteConfig.todTitle
+                        )
                     }
                     .buttonStyle(.plain)
                 }

@@ -9,6 +9,12 @@ final class ChannelStore: ObservableObject {
     @Published var customPlaylists: [CustomPlaylist] = []
     @Published var customChannelsByPlaylist: [UUID: [TVChannel]] = [:]
 
+    // Live Admin Panel state
+    @Published var remoteConfig: RemoteAppConfig = RemoteAppConfig()
+    @Published var adminChannels: [TVChannel] = []
+    @Published var featuredMatches: [RemoteFeaturedMatch] = []
+    @Published var hiddenChannelIDs: Set<String> = []
+
     @Published private(set) var allAvailableChannels: [TVChannel] = []
     @Published private(set) var todChannels: [TVChannel] = []
 
@@ -40,6 +46,14 @@ final class ChannelStore: ObservableObject {
         rebuildChannelLists()
     }
 
+    // MARK: - Version Check for Remote Force Update
+
+    var needsForceUpdate: Bool {
+        guard remoteConfig.forceUpdate else { return false }
+        let current = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
+        return current.compare(remoteConfig.minAppVersion, options: .numeric) == .orderedAscending
+    }
+
     // MARK: - Indexed & Prioritized Collections
 
     var allCustomChannels: [TVChannel] {
@@ -47,23 +61,34 @@ final class ChannelStore: ObservableObject {
     }
 
     private func rebuildChannelLists() {
-        let combined = allCustomChannels + channels
+        let baseWorld = remoteConfig.hideIptvOrg
+            ? []
+            : channels.filter { !hiddenChannelIDs.contains($0.id) }
+
+        let combined = adminChannels + allCustomChannels + baseWorld
         let filtered = hideGeoBlocked ? combined.filter { !$0.isAllGeoBlocked } : combined
 
-        var beinList: [TVChannel] = []
-        var otherList: [TVChannel] = []
-        beinList.reserveCapacity(128)
-        otherList.reserveCapacity(filtered.count)
+        var adminBein: [TVChannel] = []
+        var otherBein: [TVChannel] = []
+        var adminOthers: [TVChannel] = []
+        var worldOthers: [TVChannel] = []
 
         for ch in filtered {
+            let isAdmin = ch.id.hasPrefix("bein_admin_") || ch.id.hasPrefix("admin_")
             if ch.isBeINChannel {
-                beinList.append(ch)
+                if isAdmin {
+                    adminBein.append(ch)
+                } else {
+                    otherBein.append(ch)
+                }
+            } else if isAdmin {
+                adminOthers.append(ch)
             } else {
-                otherList.append(ch)
+                worldOthers.append(ch)
             }
         }
 
-        beinList.sort { lhs, rhs in
+        otherBein.sort { lhs, rhs in
             let lArab = IPTVLocalization.arabCountrySet.contains(lhs.countryCode)
             let rArab = IPTVLocalization.arabCountrySet.contains(rhs.countryCode)
             if lArab != rArab { return lArab }
@@ -73,8 +98,9 @@ final class ChannelStore: ObservableObject {
             return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
         }
 
-        self.todChannels = beinList
-        self.allAvailableChannels = beinList + otherList
+        let allBein = adminBein + otherBein
+        self.todChannels = allBein
+        self.allAvailableChannels = allBein + adminOthers + worldOthers
     }
 
     var favoriteChannels: [TVChannel] {
@@ -100,12 +126,30 @@ final class ChannelStore: ObservableObject {
     // MARK: - Loading & Refreshing
 
     func loadInitialDataIfNeeded() async {
+        await refreshAdminFeed()
         if channels.isEmpty {
             await refreshCatalog(forceShowSpinner: true)
         } else if let last = lastUpdated, Date().timeIntervalSince(last) > 6 * 3600 {
             await refreshCatalog(forceShowSpinner: false)
         }
         await reloadAllCustomPlaylists()
+    }
+
+    func refreshAdminFeed() async {
+        guard let feed = await IPTVService.shared.fetchAdminFeed() else { return }
+        if let cfg = feed.config {
+            self.remoteConfig = cfg
+        }
+        if let remoteChannels = feed.channels {
+            self.adminChannels = remoteChannels.map { $0.toTVChannel() }
+        }
+        if let remoteMatches = feed.matches {
+            self.featuredMatches = remoteMatches
+        }
+        if let hidden = feed.hiddenChannelIds {
+            self.hiddenChannelIDs = Set(hidden)
+        }
+        rebuildChannelLists()
     }
 
     func refreshCatalog(forceShowSpinner: Bool = false) async {
@@ -117,6 +161,8 @@ final class ChannelStore: ObservableObject {
             isRefreshing = true
         }
 
+        await refreshAdminFeed()
+
         do {
             let catalog = try await IPTVService.shared.fetchWorldCatalog()
             self.channels = catalog.channels
@@ -126,7 +172,7 @@ final class ChannelStore: ObservableObject {
             rebuildChannelLists()
             IPTVService.shared.saveCachedCatalog(catalog)
         } catch {
-            if channels.isEmpty {
+            if channels.isEmpty && adminChannels.isEmpty {
                 self.errorMessage = error.localizedDescription
             }
         }
@@ -194,6 +240,11 @@ final class ChannelStore: ObservableObject {
     func play(_ channel: TVChannel) {
         selectedChannel = channel
         recordRecent(channel.id)
+    }
+
+    func playMatch(_ match: RemoteFeaturedMatch) {
+        let ch = match.toTVChannel()
+        selectedChannel = ch
     }
 
     func isFavorite(_ channel: TVChannel) -> Bool {

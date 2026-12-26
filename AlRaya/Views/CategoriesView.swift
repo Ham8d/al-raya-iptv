@@ -32,16 +32,19 @@ struct CategoriesView: View {
                         SearchBarView(text: $searchText, placeholder: "ابحث في التصنيفات...")
                             .padding(.top, 6)
 
-                        if showsTODCard {
+                        if showsTODCard && store.remoteConfig.todSectionEnabled {
                             NavigationLink {
                                 TODView()
                             } label: {
-                                TODSectionBannerCard(channelCount: store.todChannels.count)
+                                TODSectionBannerCard(
+                                    channelCount: store.todChannels.count,
+                                    title: store.remoteConfig.todTitle
+                                )
                             }
                             .buttonStyle(.plain)
                         }
 
-                        if filteredCategories.isEmpty && !showsTODCard {
+                        if filteredCategories.isEmpty && !(showsTODCard && store.remoteConfig.todSectionEnabled) {
                             EmptyStateView(
                                 icon: "square.grid.2x2",
                                 title: "لا توجد تصنيفات",

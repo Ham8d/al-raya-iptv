@@ -21,6 +21,7 @@ final class IPTVService {
     static let shared = IPTVService()
 
     private let baseAPI = "https://iptv-org.github.io/api"
+    private let adminFeedURL = "https://al-raya-admin-771034125642.europe-west2.run.app/api/v1/app-feed"
     private let session: URLSession
 
     private init() {
@@ -29,6 +30,25 @@ final class IPTVService {
         config.timeoutIntervalForResource = 90
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         self.session = URLSession(configuration: config)
+    }
+
+    // MARK: - Live Admin Panel Feed
+
+    func fetchAdminFeed() async -> AdminFeedResponse? {
+        guard let url = URL(string: adminFeedURL) else { return nil }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 12
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("AlRayaIPTV/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                return nil
+            }
+            return try JSONDecoder().decode(AdminFeedResponse.self, from: data)
+        } catch {
+            return nil
+        }
     }
 
     // MARK: - Cache Paths

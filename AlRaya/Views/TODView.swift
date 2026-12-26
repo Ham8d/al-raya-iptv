@@ -3,6 +3,7 @@ import SwiftUI
 /// Prominent navy-and-gold banner card with the official TOD logo that navigates to the TOD (beIN) section.
 struct TODSectionBannerCard: View {
     let channelCount: Int
+    var title: String = "قسم TOD"
 
     var body: some View {
         HStack(spacing: 14) {
@@ -19,7 +20,7 @@ struct TODSectionBannerCard: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
-                    Text("قسم TOD")
+                    Text(title.isEmpty ? "قسم TOD" : title)
                         .font(.system(size: 18, weight: .heavy))
                         .foregroundColor(.white)
 
