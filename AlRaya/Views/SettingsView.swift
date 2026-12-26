@@ -1,192 +1,197 @@
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
-    @EnvironmentObject private var store: ChannelStore
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var playlistName: String = ""
-    @State private var playlistURL: String = ""
-    @State private var isAddingPlaylist: Bool = false
-    @State private var alertMessage: String? = nil
-
-    private let quickPresets: [(name: String, url: String)] = [
-        ("قنوات العراق (M3U)", "https://iptv-org.github.io/iptv/countries/iq.m3u"),
-        ("القنوات العربية (M3U)", "https://iptv-org.github.io/iptv/languages/ara.m3u"),
-        ("الرياضة العالمية (M3U)", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
-        ("الأخبار العالمية (M3U)", "https://iptv-org.github.io/iptv/categories/news.m3u")
-    ]
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("اسم القائمة (مثال: قنواتي)", text: $playlistName)
-                    TextField("رابط M3U أو M3U8", text: $playlistURL)
-                        .keyboardType(.URL)
-                        .autocorrectionDisabled(true)
-                        .textInputAutocapitalization(.never)
+            ZStack {
+                AlRayaTheme.backgroundGradient.ignoresSafeArea()
 
-                    Button {
-                        addPlaylist()
-                    } label: {
-                        HStack {
-                            if isAddingPlaylist {
-                                ProgressView()
-                                    .tint(AlRayaTheme.gold)
-                            } else {
-                                Image(systemName: "plus.circle.fill")
-                                    .foregroundColor(AlRayaTheme.gold)
-                            }
-                            Text(isAddingPlaylist ? "جاري تحميل القائمة..." : "إضافة قائمة M3U")
-                                .fontWeight(.semibold)
-                                .foregroundColor(AlRayaTheme.gold)
+                if !AppIntegrityGuard.verifyIntegrity() {
+                    TamperBlockedView()
+                } else {
+                    ScrollView {
+                        VStack(spacing: 22) {
+                            brandingHeroCard
+                            linksCardSection
+                            rightsFooterBadge
                         }
-                    }
-                    .disabled(isAddingPlaylist || playlistURL.trimmingCharacters(in: .whitespaces).isEmpty)
-                } header: {
-                    Text("إضافة قائمة بث مخصصة (M3U)")
-                } footer: {
-                    Text("يدعم التطبيق جميع روابط M3U و M3U8 من iptv-org.github.io أو أي مصدر بث مباشر.")
-                }
-
-                Section("روابط سريعة من iptv-org") {
-                    ForEach(quickPresets, id: \.url) { preset in
-                        Button {
-                            playlistName = preset.name
-                            playlistURL = preset.url
-                            addPlaylist()
-                        } label: {
-                            HStack {
-                                Image(systemName: "bolt.fill")
-                                    .foregroundColor(AlRayaTheme.gold)
-                                Text(preset.name)
-                                    .foregroundColor(.white)
-                                Spacer()
-                                Image(systemName: "plus")
-                                    .font(.caption)
-                                    .foregroundColor(AlRayaTheme.textSecondary)
-                            }
-                        }
-                        .disabled(isAddingPlaylist)
-                    }
-                }
-
-                if !store.customPlaylists.isEmpty {
-                    Section("القوائم المضافة (\(store.customPlaylists.count))") {
-                        ForEach(store.customPlaylists) { playlist in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(playlist.name)
-                                        .font(.system(size: 15, weight: .semibold))
-                                        .foregroundColor(.white)
-                                    Text("\(playlist.channelCount) قناة • \(playlist.url)")
-                                        .font(.system(size: 11))
-                                        .foregroundColor(AlRayaTheme.textSecondary)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                                Button(role: .destructive) {
-                                    store.removeCustomPlaylist(playlist)
-                                } label: {
-                                    Image(systemName: "trash")
-                                        .foregroundColor(AlRayaTheme.liveRed)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                }
-
-                Section("تصفية البث والبيانات") {
-                    Toggle("إخفاء القنوات المقيدة جغرافياً", isOn: $store.hideGeoBlocked)
-                        .tint(AlRayaTheme.gold)
-
-                    HStack {
-                        Text("إجمالي القنوات")
-                        Spacer()
-                        Text("\(store.allAvailableChannels.count)")
-                            .foregroundColor(AlRayaTheme.gold)
-                    }
-
-                    HStack {
-                        Text("عدد الدول")
-                        Spacer()
-                        Text("\(store.countries.count)")
-                            .foregroundColor(AlRayaTheme.textSecondary)
-                    }
-
-                    if let updated = store.lastUpdated {
-                        HStack {
-                            Text("آخر تحديث")
-                            Spacer()
-                            Text(updated.formatted(date: .abbreviated, time: .shortened))
-                                .foregroundColor(AlRayaTheme.textSecondary)
-                        }
-                    }
-
-                    Button {
-                        Task { await store.clearCacheAndReload() }
-                    } label: {
-                        Label("تحديث قاعدة القنوات من iptv-org الآن", systemImage: "arrow.clockwise")
-                            .foregroundColor(AlRayaTheme.gold)
-                    }
-                }
-
-                Section("عن التطبيق") {
-                    HStack {
-                        Text("التطبيق")
-                        Spacer()
-                        Text("الراية (Al-Raya) v1.0.0")
-                            .foregroundColor(AlRayaTheme.textSecondary)
-                    }
-                    HStack {
-                        Text("مصدر البثوث")
-                        Spacer()
-                        Text("iptv-org.github.io")
-                            .foregroundColor(AlRayaTheme.gold)
+                        .padding(.horizontal, 18)
+                        .padding(.top, 18)
+                        .padding(.bottom, 34)
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(AlRayaTheme.background)
-            .navigationTitle("الإعدادات وقوائم M3U")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("الإعدادات")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("تم") {
-                        dismiss()
-                    }
-                    .foregroundColor(AlRayaTheme.gold)
-                    .fontWeight(.bold)
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    AppLogoBadge(size: 30)
                 }
-            }
-            .alert("تنبيه", isPresented: Binding(
-                get: { alertMessage != nil },
-                set: { if !$0 { alertMessage = nil } }
-            )) {
-                Button("حسناً", role: .cancel) { alertMessage = nil }
-            } message: {
-                Text(alertMessage ?? "")
             }
         }
-        .preferredColorScheme(.dark)
-        .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private func addPlaylist() {
-        let name = playlistName
-        let url = playlistURL
-        isAddingPlaylist = true
-        Task {
-            do {
-                try await store.addCustomPlaylist(name: name, urlString: url)
-                playlistName = ""
-                playlistURL = ""
-                alertMessage = "تمت إضافة القائمة بنجاح! يمكنك مشاهدتها من الرئيسية أو تبويب «مكتبتي -> قوائمي»."
-            } catch {
-                alertMessage = error.localizedDescription
+    private var brandingHeroCard: some View {
+        VStack(spacing: 16) {
+            AppLogoBadge(size: 124, showGlow: true)
+
+            VStack(spacing: 8) {
+                Text(AppIntegrityGuard.appName)
+                    .font(.system(size: 26, weight: .heavy))
+                    .foregroundColor(.white)
+
+                Text(AppIntegrityGuard.creditLine)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(AlRayaTheme.gold)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(AlRayaTheme.surfaceElevated.opacity(0.9))
+                    .overlay(
+                        Capsule().stroke(AlRayaTheme.gold.opacity(0.45), lineWidth: 1)
+                    )
+                    .clipShape(Capsule())
             }
-            isAddingPlaylist = false
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 26)
+        .padding(.horizontal, 18)
+        .background(
+            LinearGradient(
+                colors: [
+                    AlRayaTheme.surfaceElevated.opacity(0.92),
+                    AlRayaTheme.surface
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(AlRayaTheme.border, lineWidth: 1.2)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .shadow(color: Color.black.opacity(0.32), radius: 14, x: 0, y: 8)
+    }
+
+    private var linksCardSection: some View {
+        VStack(spacing: 12) {
+            // 1. Telegram Channel
+            Button {
+                if let url = AppIntegrityGuard.telegramURL {
+                    openURL(url)
+                }
+            } label: {
+                actionRowContent(
+                    icon: "paperplane.fill",
+                    iconBg: Color(red: 0.14, green: 0.62, blue: 0.94),
+                    title: "قناة التليغرام",
+                    subtitle: AppIntegrityGuard.telegramDisplay,
+                    trailingIcon: "arrow.up.left.square.fill"
+                )
+            }
+            .buttonStyle(.plain)
+
+            // 2. Official Website
+            Button {
+                if let url = AppIntegrityGuard.websiteURL {
+                    openURL(url)
+                }
+            } label: {
+                actionRowContent(
+                    icon: "globe",
+                    iconBg: AlRayaTheme.navyBright,
+                    title: "موقعنا",
+                    subtitle: AppIntegrityGuard.websiteDisplay,
+                    trailingIcon: "arrow.up.left.square.fill"
+                )
+            }
+            .buttonStyle(.plain)
+
+            // 3. Share App Link
+            ShareLink(
+                item: AppIntegrityGuard.shareURL,
+                subject: Text(AppIntegrityGuard.appName),
+                message: Text("\(AppIntegrityGuard.appName) - \(AppIntegrityGuard.creditLine)")
+            ) {
+                actionRowContent(
+                    icon: "square.and.arrow.up.fill",
+                    iconBg: Color(red: 0.15, green: 0.76, blue: 0.44),
+                    title: "شارك التطبيق",
+                    subtitle: "مشاركة التطبيق مع أصدقائك",
+                    trailingIcon: "chevron.left"
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func actionRowContent(
+        icon: String,
+        iconBg: Color,
+        title: String,
+        subtitle: String,
+        trailingIcon: String
+    ) -> some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(iconBg.opacity(0.20))
+                    .frame(width: 48, height: 48)
+                    .overlay(
+                        Circle().stroke(iconBg.opacity(0.55), lineWidth: 1)
+                    )
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(iconBg)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.white)
+
+                Text(subtitle)
+                    .font(.system(size: 13))
+                    .foregroundColor(AlRayaTheme.textSecondary)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            Image(systemName: trailingIcon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(AlRayaTheme.navyBright)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(AlRayaTheme.surface)
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(AlRayaTheme.border, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var rightsFooterBadge: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.seal.fill")
+                .font(.system(size: 14))
+                .foregroundColor(AlRayaTheme.gold)
+            Text(AppIntegrityGuard.copyrightLine)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AlRayaTheme.textSecondary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(AlRayaTheme.surface.opacity(0.75))
+        .overlay(
+            Capsule().stroke(AlRayaTheme.border, lineWidth: 1)
+        )
+        .clipShape(Capsule())
+        .padding(.top, 6)
     }
 }

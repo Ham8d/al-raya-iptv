@@ -5,6 +5,7 @@ import UIKit
 @main
 struct AlRayaApp: App {
     @StateObject private var store = ChannelStore()
+    private let integrityOK = AppIntegrityGuard.verifyIntegrity()
 
     init() {
         configureAppearance()
@@ -13,23 +14,32 @@ struct AlRayaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environmentObject(store)
-                .preferredColorScheme(.dark)
-                .environment(\.layoutDirection, .rightToLeft)
+            Group {
+                if integrityOK {
+                    ContentView()
+                        .environmentObject(store)
+                } else {
+                    TamperBlockedView()
+                }
+            }
+            .preferredColorScheme(.dark)
+            .environment(\.layoutDirection, .rightToLeft)
         }
     }
 
     private func configureAppearance() {
+        let navyTabBg = UIColor(red: 0.028, green: 0.072, blue: 0.205, alpha: 1.0)
+        let navyNavBg = UIColor(red: 0.020, green: 0.055, blue: 0.165, alpha: 1.0)
+
         let tabAppearance = UITabBarAppearance()
         tabAppearance.configureWithOpaqueBackground()
-        tabAppearance.backgroundColor = UIColor(red: 0.055, green: 0.075, blue: 0.115, alpha: 1.0)
+        tabAppearance.backgroundColor = navyTabBg
         UITabBar.appearance().standardAppearance = tabAppearance
         UITabBar.appearance().scrollEdgeAppearance = tabAppearance
 
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithOpaqueBackground()
-        navAppearance.backgroundColor = UIColor(red: 0.043, green: 0.059, blue: 0.090, alpha: 1.0)
+        navAppearance.backgroundColor = navyNavBg
         navAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
         navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
         UINavigationBar.appearance().standardAppearance = navAppearance

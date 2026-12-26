@@ -20,7 +20,7 @@ struct CategoriesView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AlRayaTheme.background.ignoresSafeArea()
+                AlRayaTheme.backgroundGradient.ignoresSafeArea()
 
                 ScrollView {
                     VStack(spacing: 14) {
@@ -56,6 +56,11 @@ struct CategoriesView: View {
             }
             .navigationTitle("التصنيفات")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    AppLogoBadge(size: 30)
+                }
+            }
         }
     }
 
@@ -103,12 +108,12 @@ struct CategoriesView: View {
 
     private func accentColor(for index: Int) -> Color {
         let palette: [Color] = [
+            AlRayaTheme.navyBright,
             AlRayaTheme.gold,
-            Color(red: 0.25, green: 0.65, blue: 0.96),
             Color(red: 0.20, green: 0.80, blue: 0.56),
             Color(red: 0.95, green: 0.42, blue: 0.42),
-            Color(red: 0.72, green: 0.48, blue: 0.96),
-            Color(red: 0.98, green: 0.58, blue: 0.24)
+            Color(red: 0.58, green: 0.52, blue: 0.98),
+            Color(red: 0.22, green: 0.78, blue: 0.94)
         ]
         return palette[index % palette.count]
     }

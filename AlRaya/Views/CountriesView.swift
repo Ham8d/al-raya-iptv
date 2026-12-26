@@ -19,7 +19,7 @@ struct CountriesView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AlRayaTheme.background.ignoresSafeArea()
+                AlRayaTheme.backgroundGradient.ignoresSafeArea()
 
                 ScrollView {
                     LazyVStack(spacing: 12) {
@@ -59,6 +59,11 @@ struct CountriesView: View {
             }
             .navigationTitle("الدول")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    AppLogoBadge(size: 30)
+                }
+            }
         }
     }
 
@@ -91,7 +96,7 @@ struct CountriesView: View {
 
             Image(systemName: "chevron.left")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(AlRayaTheme.textSecondary.opacity(0.7))
+                .foregroundColor(AlRayaTheme.textSecondary.opacity(0.75))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)

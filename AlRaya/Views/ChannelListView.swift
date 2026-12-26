@@ -40,7 +40,7 @@ struct ChannelListView: View {
 
     var body: some View {
         ZStack {
-            AlRayaTheme.background.ignoresSafeArea()
+            AlRayaTheme.backgroundGradient.ignoresSafeArea()
 
             ScrollView {
                 LazyVStack(spacing: 12) {
@@ -95,6 +95,10 @@ struct ChannelListView: View {
                                     .padding(.vertical, 12)
                                     .frame(maxWidth: .infinity)
                                     .background(AlRayaTheme.surface)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .stroke(AlRayaTheme.border, lineWidth: 1)
+                                    )
                                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
                             .buttonStyle(.plain)
@@ -107,6 +111,11 @@ struct ChannelListView: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                AppLogoBadge(size: 28)
+            }
+        }
         .onChange(of: searchText) { _ in
             displayLimit = 80
         }

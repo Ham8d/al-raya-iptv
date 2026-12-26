@@ -1,24 +1,58 @@
 import SwiftUI
 
 enum AlRayaTheme {
-    static let background = Color(red: 0.043, green: 0.059, blue: 0.090)       // #0B0F17
-    static let surface = Color(red: 0.082, green: 0.110, blue: 0.157)          // #151C28
-    static let surfaceElevated = Color(red: 0.118, green: 0.157, blue: 0.224)  // #1E2839
-    static let gold = Color(red: 0.898, green: 0.663, blue: 0.231)             // #E5A93B
-    static let goldSoft = Color(red: 0.898, green: 0.663, blue: 0.231).opacity(0.16)
+    // Deep Royal Navy Palette (كحلي ملكي متناسق مع شعار الراية)
+    static let background = Color(red: 0.020, green: 0.055, blue: 0.165)       // #050E2A
+    static let surface = Color(red: 0.043, green: 0.106, blue: 0.271)          // #0B1B45
+    static let surfaceElevated = Color(red: 0.071, green: 0.161, blue: 0.388)  // #122963
+    static let navyBright = Color(red: 0.231, green: 0.510, blue: 0.961)       // #3B82F6
+    static let navySoft = Color(red: 0.231, green: 0.510, blue: 0.961).opacity(0.18)
+    static let gold = Color(red: 0.961, green: 0.773, blue: 0.259)             // #F5C542
+    static let goldSoft = Color(red: 0.961, green: 0.773, blue: 0.259).opacity(0.16)
     static let liveRed = Color(red: 0.937, green: 0.267, blue: 0.267)          // #EF4444
     static let textPrimary = Color.white
-    static let textSecondary = Color(red: 0.62, green: 0.68, blue: 0.77)
-    static let border = Color.white.opacity(0.08)
+    static let textSecondary = Color(red: 0.68, green: 0.76, blue: 0.92)
+    static let border = Color(red: 0.38, green: 0.60, blue: 1.0).opacity(0.20)
 
-    static let headerGradient = LinearGradient(
+    static let backgroundGradient = LinearGradient(
         colors: [
-            Color(red: 0.10, green: 0.14, blue: 0.22),
-            Color(red: 0.043, green: 0.059, blue: 0.090)
+            Color(red: 0.031, green: 0.082, blue: 0.235),
+            Color(red: 0.016, green: 0.043, blue: 0.135)
         ],
         startPoint: .top,
         endPoint: .bottom
     )
+}
+
+/// Reusable circular brand logo displayed across all screens of Al-Raya.
+struct AppLogoBadge: View {
+    var size: CGFloat = 38
+    var showGlow: Bool = false
+
+    var body: some View {
+        Image("AppLogo")
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay(
+                Circle()
+                    .stroke(
+                        LinearGradient(
+                            colors: [AlRayaTheme.navyBright, AlRayaTheme.gold.opacity(0.85)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: size >= 80 ? 3 : 1.5
+                    )
+            )
+            .shadow(
+                color: showGlow ? AlRayaTheme.navyBright.opacity(0.45) : Color.black.opacity(0.35),
+                radius: showGlow ? 14 : 4,
+                x: 0,
+                y: showGlow ? 6 : 2
+            )
+    }
 }
 
 struct ChannelLogoView: View {
@@ -45,7 +79,7 @@ struct ChannelLogoView: View {
                             .padding(6)
                     case .empty:
                         ProgressView()
-                            .tint(AlRayaTheme.gold)
+                            .tint(AlRayaTheme.navyBright)
                             .scaleEffect(0.7)
                     case .failure:
                         fallbackPlaceholder
@@ -62,15 +96,11 @@ struct ChannelLogoView: View {
     }
 
     private var fallbackPlaceholder: some View {
-        VStack(spacing: 2) {
-            Image(systemName: "tv.fill")
-                .font(.system(size: size * 0.34, weight: .semibold))
-                .foregroundColor(AlRayaTheme.gold)
-            Text(String(fallbackText.prefix(2)).uppercased())
-                .font(.system(size: max(9, size * 0.18), weight: .bold))
-                .foregroundColor(AlRayaTheme.textSecondary)
-                .lineLimit(1)
-        }
+        Image("AppLogo")
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .opacity(0.92)
     }
 }
 
@@ -102,7 +132,7 @@ struct LiveBadge: View {
         .padding(.vertical, 3)
         .background(AlRayaTheme.liveRed.opacity(0.24))
         .overlay(
-            Capsule().stroke(AlRayaTheme.liveRed.opacity(0.6), lineWidth: 0.8)
+            Capsule().stroke(AlRayaTheme.liveRed.opacity(0.65), lineWidth: 0.8)
         )
         .clipShape(Capsule())
     }
@@ -198,7 +228,7 @@ struct ChannelRowView: View {
                                     .foregroundColor(.orange)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Color.orange.opacity(0.14))
+                                    .background(Color.orange.opacity(0.16))
                                     .clipShape(Capsule())
                             }
                         }
@@ -215,7 +245,7 @@ struct ChannelRowView: View {
                     .font(.system(size: 18, weight: .medium))
                     .foregroundColor(isFavorite ? AlRayaTheme.liveRed : AlRayaTheme.textSecondary)
                     .frame(width: 36, height: 36)
-                    .background(AlRayaTheme.surfaceElevated.opacity(0.7))
+                    .background(AlRayaTheme.surfaceElevated.opacity(0.85))
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
@@ -240,9 +270,7 @@ struct EmptyStateView: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 46, weight: .light))
-                .foregroundColor(AlRayaTheme.gold.opacity(0.85))
+            AppLogoBadge(size: 64, showGlow: true)
 
             Text(title)
                 .font(.system(size: 18, weight: .bold))
@@ -259,10 +287,10 @@ struct EmptyStateView: View {
                 Button(action: action) {
                     Text(actionTitle)
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.black)
+                        .foregroundColor(.white)
                         .padding(.horizontal, 22)
                         .padding(.vertical, 11)
-                        .background(AlRayaTheme.gold)
+                        .background(AlRayaTheme.navyBright)
                         .clipShape(Capsule())
                 }
                 .padding(.top, 4)

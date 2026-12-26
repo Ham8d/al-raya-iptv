@@ -6,7 +6,7 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            HomeView()
+            HomeView(onOpenSettings: { selectedTab = 4 })
                 .tabItem {
                     Label("الرئيسية", systemImage: "play.tv.fill")
                 }
@@ -26,9 +26,15 @@ struct ContentView: View {
 
             FavoritesView()
                 .tabItem {
-                    Label("مكتبتي", systemImage: "heart.fill")
+                    Label("المفضلة", systemImage: "heart.fill")
                 }
                 .tag(3)
+
+            SettingsView()
+                .tabItem {
+                    Label("الإعدادات", systemImage: "gearshape.fill")
+                }
+                .tag(4)
         }
         .tint(AlRayaTheme.gold)
         .fullScreenCover(item: $store.selectedChannel) { channel in

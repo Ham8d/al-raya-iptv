@@ -2,11 +2,12 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var store: ChannelStore
+    var onOpenSettings: () -> Void = {}
+
     @State private var searchText: String = ""
     @State private var selectedCountryCode: String? = nil
     @State private var selectedCategoryID: String? = nil
     @State private var displayLimit: Int = 80
-    @State private var showSettings: Bool = false
 
     private var filteredChannels: [TVChannel] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -30,14 +31,14 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AlRayaTheme.background.ignoresSafeArea()
+                AlRayaTheme.backgroundGradient.ignoresSafeArea()
 
                 if store.isLoading && store.channels.isEmpty {
                     loadingStateView
                 } else if let err = store.errorMessage, store.channels.isEmpty {
                     EmptyStateView(
                         icon: "wifi.exclamationmark",
-                        title: "تعذر الاتصال بـ iptv-org",
+                        title: "تعذر تحميل القنوات",
                         subtitle: err,
                         actionTitle: "إعادة المحاولة"
                     ) {
@@ -48,10 +49,6 @@ struct HomeView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showSettings) {
-                SettingsView()
-                    .environmentObject(store)
-            }
             .onChange(of: searchText) { _ in displayLimit = 80 }
             .onChange(of: selectedCountryCode) { _ in displayLimit = 80 }
             .onChange(of: selectedCategoryID) { _ in displayLimit = 80 }
@@ -60,16 +57,9 @@ struct HomeView: View {
 
     private var loadingStateView: some View {
         VStack(spacing: 18) {
-            ZStack {
-                Circle()
-                    .fill(AlRayaTheme.goldSoft)
-                    .frame(width: 84, height: 84)
-                Image(systemName: "flag.fill")
-                    .font(.system(size: 36))
-                    .foregroundColor(AlRayaTheme.gold)
-            }
+            AppLogoBadge(size: 112, showGlow: true)
 
-            Text("الراية")
+            Text(AppIntegrityGuard.appName)
                 .font(.system(size: 28, weight: .heavy))
                 .foregroundColor(.white)
 
@@ -77,9 +67,14 @@ struct HomeView: View {
                 .tint(AlRayaTheme.gold)
                 .scaleEffect(1.2)
 
-            Text("جاري تحميل قنوات العالم من iptv-org...")
+            Text("جاري تحميل قنوات البث المباشر...")
                 .font(.system(size: 14))
                 .foregroundColor(AlRayaTheme.textSecondary)
+
+            Text(AppIntegrityGuard.creditLine)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AlRayaTheme.gold.opacity(0.9))
+                .padding(.top, 8)
         }
     }
 
@@ -152,6 +147,10 @@ struct HomeView: View {
                                 .padding(.vertical, 12)
                                 .frame(maxWidth: .infinity)
                                 .background(AlRayaTheme.surface)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(AlRayaTheme.border, lineWidth: 1)
+                                )
                                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .buttonStyle(.plain)
@@ -169,27 +168,16 @@ struct HomeView: View {
 
     private var headerBanner: some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(AlRayaTheme.goldSoft)
-                    .frame(width: 46, height: 46)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(AlRayaTheme.gold.opacity(0.45), lineWidth: 1)
-                    )
-                Image(systemName: "play.tv.fill")
-                    .font(.system(size: 21, weight: .bold))
-                    .foregroundColor(AlRayaTheme.gold)
-            }
+            AppLogoBadge(size: 48, showGlow: true)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("الراية")
+                    Text(AppIntegrityGuard.appName)
                         .font(.system(size: 23, weight: .heavy))
                         .foregroundColor(.white)
                     LiveBadge()
                 }
-                Text("بث مباشر من iptv-org • \(store.allAvailableChannels.count) قناة")
+                Text("\(AppIntegrityGuard.brandName) • \(store.allAvailableChannels.count) قناة")
                     .font(.system(size: 12))
                     .foregroundColor(AlRayaTheme.textSecondary)
             }
@@ -218,9 +206,9 @@ struct HomeView: View {
             .buttonStyle(.plain)
 
             Button {
-                showSettings = true
+                onOpenSettings()
             } label: {
-                Image(systemName: "slider.horizontal.3")
+                Image(systemName: "gearshape.fill")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(AlRayaTheme.gold)
                     .frame(width: 38, height: 38)
@@ -314,12 +302,12 @@ struct HomeView: View {
                 Text(title)
                     .font(.system(size: 13, weight: isSelected ? .bold : .medium))
             }
-            .foregroundColor(isSelected ? .black : .white)
+            .foregroundColor(isSelected ? .white : .white.opacity(0.92))
             .padding(.horizontal, 13)
             .padding(.vertical, 8)
-            .background(isSelected ? AlRayaTheme.gold : AlRayaTheme.surface)
+            .background(isSelected ? AlRayaTheme.navyBright : AlRayaTheme.surface)
             .overlay(
-                Capsule().stroke(isSelected ? AlRayaTheme.gold : AlRayaTheme.border, lineWidth: 1)
+                Capsule().stroke(isSelected ? AlRayaTheme.gold.opacity(0.8) : AlRayaTheme.border, lineWidth: 1)
             )
             .clipShape(Capsule())
         }
@@ -337,9 +325,9 @@ struct HomeView: View {
             .foregroundColor(isSelected ? AlRayaTheme.gold : AlRayaTheme.textSecondary)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(isSelected ? AlRayaTheme.goldSoft : AlRayaTheme.surface.opacity(0.85))
+            .background(isSelected ? AlRayaTheme.navySoft : AlRayaTheme.surface.opacity(0.9))
             .overlay(
-                Capsule().stroke(isSelected ? AlRayaTheme.gold.opacity(0.7) : AlRayaTheme.border, lineWidth: 1)
+                Capsule().stroke(isSelected ? AlRayaTheme.gold.opacity(0.75) : AlRayaTheme.border, lineWidth: 1)
             )
             .clipShape(Capsule())
         }

@@ -184,24 +184,28 @@ struct PlayerView: View {
 
     var body: some View {
         ZStack {
-            AlRayaTheme.background.ignoresSafeArea()
+            AlRayaTheme.backgroundGradient.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                topBar
-                videoContainer
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        channelInfoCard
-                        if activeChannel.streams.count > 1 {
-                            streamSelectorSection
+            if !AppIntegrityGuard.verifyIntegrity() {
+                TamperBlockedView()
+            } else {
+                VStack(spacing: 0) {
+                    topBar
+                    videoContainer
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            channelInfoCard
+                            if activeChannel.streams.count > 1 {
+                                streamSelectorSection
+                            }
+                            actionButtonsRow
+                            if !relatedChannels.isEmpty {
+                                relatedSection
+                            }
                         }
-                        actionButtonsRow
-                        if !relatedChannels.isEmpty {
-                            relatedSection
-                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 16)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 16)
                 }
             }
 
@@ -222,7 +226,9 @@ struct PlayerView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            playerManager.play(channel: activeChannel, streamIndex: 0)
+            if AppIntegrityGuard.verifyIntegrity() {
+                playerManager.play(channel: activeChannel, streamIndex: 0)
+            }
         }
         .onDisappear {
             playerManager.stop()
@@ -230,7 +236,7 @@ struct PlayerView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button {
                 playerManager.stop()
                 dismiss()
@@ -251,7 +257,15 @@ struct PlayerView: View {
 
             Spacer()
 
-            LiveBadge()
+            HStack(spacing: 7) {
+                AppLogoBadge(size: 26)
+                Text(AppIntegrityGuard.appName)
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundColor(.white)
+                LiveBadge()
+            }
+
+            Spacer()
 
             Button {
                 store.toggleFavorite(activeChannel)
@@ -275,6 +289,26 @@ struct PlayerView: View {
             Color.black
 
             NativeVideoPlayer(player: playerManager.player)
+
+            // Subtle non-intrusive Al-Raya brand watermark
+            VStack {
+                HStack {
+                    Spacer()
+                    HStack(spacing: 5) {
+                        AppLogoBadge(size: 20)
+                        Text(AppIntegrityGuard.appName)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white.opacity(0.9))
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(AlRayaTheme.background.opacity(0.55))
+                    .clipShape(Capsule())
+                    .padding(10)
+                }
+                Spacer()
+            }
+            .allowsHitTesting(false)
 
             switch playerManager.state {
             case .loading:
