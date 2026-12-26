@@ -100,11 +100,11 @@ struct CountriesView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .background(AlRayaTheme.surface)
+        .background(AlRayaTheme.surfaceQuiet)
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(AlRayaTheme.border, lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }

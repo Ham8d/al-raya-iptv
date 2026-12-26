@@ -26,15 +26,15 @@ struct ContentView: View {
                         }
                         .tag(0)
 
-                    CountriesView()
+                    MatchesView()
                         .tabItem {
-                            Label("الدول", systemImage: "globe.europe.africa.fill")
+                            Label("المباريات", systemImage: "sportscourt.fill")
                         }
                         .tag(1)
 
-                    CategoriesView()
+                    CountriesView()
                         .tabItem {
-                            Label("التصنيفات", systemImage: "square.grid.2x2.fill")
+                            Label("الدول", systemImage: "globe.europe.africa.fill")
                         }
                         .tag(2)
 

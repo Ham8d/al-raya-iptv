@@ -16,7 +16,7 @@ struct SettingsView: View {
                     ScrollView {
                         VStack(spacing: 22) {
                             brandingHeroCard
-                            linksCardSection
+                            groupedLinksCard
                             rightsFooterBadge
                         }
                         .padding(.horizontal, 18)
@@ -37,92 +37,86 @@ struct SettingsView: View {
 
     private var brandingHeroCard: some View {
         VStack(spacing: 16) {
-            AppLogoBadge(size: 124, showGlow: true)
+            AppLogoBadge(size: 118, showGlow: true)
 
             VStack(spacing: 8) {
                 Text(AppIntegrityGuard.appName)
-                    .font(.system(size: 26, weight: .heavy))
+                    .font(.system(size: 25, weight: .heavy))
                     .foregroundColor(.white)
 
                 Text(AppIntegrityGuard.creditLine)
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundColor(AlRayaTheme.gold)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(AlRayaTheme.surfaceElevated.opacity(0.9))
+                    .padding(.vertical, 7)
+                    .background(AlRayaTheme.surfaceElevated.opacity(0.75))
                     .overlay(
-                        Capsule().stroke(AlRayaTheme.gold.opacity(0.45), lineWidth: 1)
+                        Capsule().stroke(AlRayaTheme.gold.opacity(0.35), lineWidth: 1)
                     )
                     .clipShape(Capsule())
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
+        .padding(.vertical, 24)
         .padding(.horizontal, 18)
-        .background(
-            LinearGradient(
-                colors: [
-                    AlRayaTheme.surfaceElevated.opacity(0.92),
-                    AlRayaTheme.surface
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        .background(AlRayaTheme.surfaceQuiet)
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(AlRayaTheme.border, lineWidth: 1.2)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(AlRayaTheme.border, lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: Color.black.opacity(0.32), radius: 14, x: 0, y: 8)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    private var linksCardSection: some View {
-        VStack(spacing: 12) {
-            // 1. Recently Watched -> dedicated page inside button
+    /// Style A — Quiet Luxury iOS 18 Grouped List Container
+    private var groupedLinksCard: some View {
+        VStack(spacing: 0) {
+            // 1. Recently Watched -> dedicated page
             NavigationLink {
                 RecentlyWatchedView()
             } label: {
-                actionRowContent(
+                groupedRow(
                     icon: "clock.arrow.circlepath",
-                    iconBg: AlRayaTheme.gold,
+                    iconBg: Color(red: 0.851, green: 0.608, blue: 0.118),
                     title: "المشاهدة مؤخراً",
-                    badgeCount: store.recentChannels.count,
-                    trailingIcon: "chevron.left"
+                    badgeCount: store.recentChannels.count
                 )
             }
             .buttonStyle(.plain)
 
-            // 2. Telegram Channel (title only, no URL subtitle)
+            quietDivider
+
+            // 2. Telegram Channel (title only)
             Button {
                 if let url = AppIntegrityGuard.telegramURL {
                     openURL(url)
                 }
             } label: {
-                actionRowContent(
+                groupedRow(
                     icon: "paperplane.fill",
-                    iconBg: Color(red: 0.14, green: 0.62, blue: 0.94),
-                    title: "قناة التليغرام",
-                    trailingIcon: "arrow.up.left.square.fill"
+                    iconBg: Color(red: 0.133, green: 0.620, blue: 0.851),
+                    title: "قناة التليغرام"
                 )
             }
             .buttonStyle(.plain)
 
-            // 3. Official Website (title only, no URL subtitle)
+            quietDivider
+
+            // 3. Official Website (title only)
             Button {
                 if let url = AppIntegrityGuard.websiteURL {
                     openURL(url)
                 }
             } label: {
-                actionRowContent(
+                groupedRow(
                     icon: "globe",
                     iconBg: AlRayaTheme.navyBright,
-                    title: "موقعنا",
-                    trailingIcon: "arrow.up.left.square.fill"
+                    title: "موقعنا"
                 )
             }
             .buttonStyle(.plain)
+
+            quietDivider
 
             // 4. Share App Link
             ShareLink(
@@ -130,84 +124,83 @@ struct SettingsView: View {
                 subject: Text(AppIntegrityGuard.appName),
                 message: Text("\(AppIntegrityGuard.appName) - \(AppIntegrityGuard.creditLine)")
             ) {
-                actionRowContent(
+                groupedRow(
                     icon: "square.and.arrow.up.fill",
-                    iconBg: Color(red: 0.15, green: 0.76, blue: 0.44),
-                    title: "شارك التطبيق",
-                    trailingIcon: "chevron.left"
+                    iconBg: Color(red: 0.086, green: 0.639, blue: 0.290),
+                    title: "شارك التطبيق"
                 )
             }
             .buttonStyle(.plain)
         }
+        .background(AlRayaTheme.surface.opacity(0.84))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(AlRayaTheme.border, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private func actionRowContent(
+    private var quietDivider: some View {
+        Rectangle()
+            .fill(AlRayaTheme.divider)
+            .frame(height: 1)
+            .padding(.leading, 62)
+    }
+
+    private func groupedRow(
         icon: String,
         iconBg: Color,
         title: String,
-        badgeCount: Int? = nil,
-        trailingIcon: String
+        badgeCount: Int? = nil
     ) -> some View {
         HStack(spacing: 14) {
             ZStack {
-                Circle()
-                    .fill(iconBg.opacity(0.20))
-                    .frame(width: 46, height: 46)
-                    .overlay(
-                        Circle().stroke(iconBg.opacity(0.55), lineWidth: 1)
-                    )
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(iconBg)
+                    .frame(width: 34, height: 34)
                 Image(systemName: icon)
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundColor(iconBg)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.white)
             }
 
             Text(title)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 15.5, weight: .semibold))
                 .foregroundColor(.white)
 
             Spacer()
 
             if let count = badgeCount, count > 0 {
                 Text("\(count)")
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundColor(AlRayaTheme.gold)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(AlRayaTheme.goldSoft)
-                    .clipShape(Capsule())
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundColor(AlRayaTheme.textSecondary)
             }
 
-            Image(systemName: trailingIcon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(AlRayaTheme.navyBright)
+            Image(systemName: "chevron.left")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(AlRayaTheme.textSecondary.opacity(0.45))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(AlRayaTheme.surface)
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(AlRayaTheme.border, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contentShape(Rectangle())
     }
 
     private var rightsFooterBadge: some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 14))
+                .font(.system(size: 13))
                 .foregroundColor(AlRayaTheme.gold)
             Text(AppIntegrityGuard.copyrightLine)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(AlRayaTheme.textSecondary)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(AlRayaTheme.surface.opacity(0.75))
+        .padding(.vertical, 9)
+        .background(AlRayaTheme.surfaceQuiet)
         .overlay(
             Capsule().stroke(AlRayaTheme.border, lineWidth: 1)
         )
         .clipShape(Capsule())
-        .padding(.top, 6)
+        .padding(.top, 4)
     }
 }
 
@@ -220,7 +213,7 @@ struct RecentlyWatchedView: View {
             AlRayaTheme.backgroundGradient.ignoresSafeArea()
 
             ScrollView {
-                LazyVStack(spacing: 12) {
+                LazyVStack(spacing: 10) {
                     if store.recentChannels.isEmpty {
                         EmptyStateView(
                             icon: "clock",

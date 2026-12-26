@@ -482,28 +482,22 @@ struct PlayerView: View {
         Button {
             playerManager.play(channel: activeChannel, streamIndex: playerManager.currentStreamIndex)
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 9) {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                 Text("تحديث البث")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 15.5, weight: .bold))
             }
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
-            .frame(height: 50)
-            .background(
-                LinearGradient(
-                    colors: [AlRayaTheme.navyBright, AlRayaTheme.surfaceElevated],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            )
+            .frame(height: 48)
+            .background(AlRayaTheme.navyBright.opacity(0.92))
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(AlRayaTheme.gold.opacity(0.65), lineWidth: 1.2)
+                Capsule()
+                    .stroke(Color(red: 0.576, green: 0.773, blue: 0.992).opacity(0.28), lineWidth: 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .shadow(color: AlRayaTheme.navyBright.opacity(0.28), radius: 8, x: 0, y: 4)
+            .clipShape(Capsule())
+            .shadow(color: AlRayaTheme.navyBright.opacity(0.26), radius: 10, x: 0, y: 4)
         }
         .buttonStyle(.plain)
     }
