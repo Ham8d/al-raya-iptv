@@ -316,7 +316,7 @@ struct MatchesView: View {
             Button {
                 openTOD = true
             } label: {
-                VStack(spacing: 12) {
+                VStack(spacing: 14) {
                     HStack {
                         Text("🔥 أبرز قمة • \(match.leagueFlag) \(match.leagueNameAr)")
                             .font(.system(size: 12, weight: .bold))
@@ -329,12 +329,15 @@ struct MatchesView: View {
                     }
 
                     HStack(spacing: 8) {
-                        Text(match.homeTeam)
-                            .font(.system(size: 15, weight: .heavy))
-                            .foregroundColor(.white)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                            .lineLimit(2)
+                        VStack(spacing: 7) {
+                            ClubCrestView(urlString: match.homeLogoURL, teamName: match.homeTeam, size: 46)
+                            Text(match.homeTeam)
+                                .font(.system(size: 13.5, weight: .heavy))
+                                .foregroundColor(.white)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity)
 
                         VStack(spacing: 4) {
                             Text(match.formattedLocalTime)
@@ -349,12 +352,15 @@ struct MatchesView: View {
                                 .foregroundColor(AlRayaTheme.textSecondary)
                         }
 
-                        Text(match.awayTeam)
-                            .font(.system(size: 15, weight: .heavy))
-                            .foregroundColor(.white)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                            .lineLimit(2)
+                        VStack(spacing: 7) {
+                            ClubCrestView(urlString: match.awayLogoURL, teamName: match.awayTeam, size: 46)
+                            Text(match.awayTeam)
+                                .font(.system(size: 13.5, weight: .heavy))
+                                .foregroundColor(.white)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                 }
                 .contentShape(Rectangle())
@@ -421,12 +427,15 @@ struct MatchesView: View {
                 openTOD = true
             } label: {
                 HStack(spacing: 8) {
-                    Text(match.homeTeam)
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .lineLimit(2)
+                    VStack(spacing: 6) {
+                        ClubCrestView(urlString: match.homeLogoURL, teamName: match.homeTeam, size: 36)
+                        Text(match.homeTeam)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity)
 
                     VStack(spacing: 3) {
                         Text(match.formattedLocalTime)
@@ -445,12 +454,15 @@ struct MatchesView: View {
                             .foregroundColor(AlRayaTheme.textSecondary)
                     }
 
-                    Text(match.awayTeam)
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .lineLimit(2)
+                    VStack(spacing: 6) {
+                        ClubCrestView(urlString: match.awayLogoURL, teamName: match.awayTeam, size: 36)
+                        Text(match.awayTeam)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .contentShape(Rectangle())
             }
@@ -505,5 +517,57 @@ struct MatchesView: View {
                 .stroke(AlRayaTheme.border, lineWidth: 1)
         )
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+/// Clean club crest image with graceful shield fallback when a team badge is unavailable.
+struct ClubCrestView: View {
+    let urlString: String?
+    let teamName: String
+    var size: CGFloat = 36
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color(red: 0.016, green: 0.043, blue: 0.118).opacity(0.82))
+                .overlay(
+                    Circle().stroke(Color.white.opacity(0.10), lineWidth: 1)
+                )
+
+            if let urlString = urlString, let url = URL(string: urlString) {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image
+                            .resizable()
+                            .scaledToFit()
+                            .padding(size * 0.14)
+                    case .empty:
+                        ProgressView()
+                            .tint(AlRayaTheme.textSecondary)
+                            .scaleEffect(0.55)
+                    case .failure:
+                        fallbackCrest
+                    @unknown default:
+                        fallbackCrest
+                    }
+                }
+            } else {
+                fallbackCrest
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+    }
+
+    private var fallbackCrest: some View {
+        ZStack {
+            Image(systemName: "shield.fill")
+                .font(.system(size: size * 0.52))
+                .foregroundColor(AlRayaTheme.navyBright.opacity(0.55))
+            Text(String(teamName.prefix(2)))
+                .font(.system(size: max(9, size * 0.25), weight: .bold))
+                .foregroundColor(.white)
+        }
     }
 }
