@@ -22,6 +22,7 @@ final class IPTVService {
 
     private let baseAPI = "https://iptv-org.github.io/api"
     private let adminFeedURL = "https://al-raya-admin-771034125642.europe-west2.run.app/api/v1/app-feed"
+    private let heartbeatURL = "https://al-raya-admin-771034125642.europe-west2.run.app/api/v1/heartbeat"
     private let session: URLSession
 
     private init() {
@@ -32,14 +33,37 @@ final class IPTVService {
         self.session = URLSession(configuration: config)
     }
 
-    // MARK: - Live Admin Panel Feed
+    private var anonymousDeviceID: String {
+        let key = "alraya.anonymousDeviceID"
+        if let existing = UserDefaults.standard.string(forKey: key), !existing.isEmpty {
+            return existing
+        }
+        let generated = UUID().uuidString
+        UserDefaults.standard.set(generated, forKey: key)
+        return generated
+    }
 
-    func fetchAdminFeed() async -> AdminFeedResponse? {
+    private var appVersionString: String {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
+    }
+
+    private var osVersionString: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(v.majorVersion).\(v.minorVersion)"
+    }
+
+    // MARK: - Live Admin Panel Feed & User Analytics Heartbeat
+
+    func fetchAdminFeed(deviceModel: String = "iPhone") async -> AdminFeedResponse? {
         guard let url = URL(string: adminFeedURL) else { return nil }
         var request = URLRequest(url: url)
         request.timeoutInterval = 12
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("AlRayaIPTV/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue(anonymousDeviceID, forHTTPHeaderField: "X-Device-Id")
+        request.setValue(appVersionString, forHTTPHeaderField: "X-App-Version")
+        request.setValue(osVersionString, forHTTPHeaderField: "X-Os-Version")
+        request.setValue(deviceModel, forHTTPHeaderField: "X-Device-Model")
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
@@ -49,6 +73,25 @@ final class IPTVService {
         } catch {
             return nil
         }
+    }
+
+    func sendHeartbeat(lastChannel: String?, deviceModel: String = "iPhone") async {
+        guard let url = URL(string: heartbeatURL) else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 8
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var body: [String: String] = [
+            "deviceId": anonymousDeviceID,
+            "appVersion": appVersionString,
+            "osVersion": osVersionString,
+            "deviceModel": deviceModel
+        ]
+        if let ch = lastChannel, !ch.isEmpty {
+            body["lastChannel"] = ch
+        }
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        _ = try? await session.data(for: request)
     }
 
     // MARK: - Cache Paths

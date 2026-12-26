@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 @MainActor
 final class ChannelStore: ObservableObject {
@@ -136,7 +137,8 @@ final class ChannelStore: ObservableObject {
     }
 
     func refreshAdminFeed() async {
-        guard let feed = await IPTVService.shared.fetchAdminFeed() else { return }
+        let model = UIDevice.current.model
+        guard let feed = await IPTVService.shared.fetchAdminFeed(deviceModel: model) else { return }
         if let cfg = feed.config {
             self.remoteConfig = cfg
         }
@@ -240,11 +242,21 @@ final class ChannelStore: ObservableObject {
     func play(_ channel: TVChannel) {
         selectedChannel = channel
         recordRecent(channel.id)
+        let model = UIDevice.current.model
+        let chName = channel.name
+        Task {
+            await IPTVService.shared.sendHeartbeat(lastChannel: chName, deviceModel: model)
+        }
     }
 
     func playMatch(_ match: RemoteFeaturedMatch) {
         let ch = match.toTVChannel()
         selectedChannel = ch
+        let model = UIDevice.current.model
+        let label = "\(match.homeTeam) × \(match.awayTeam)"
+        Task {
+            await IPTVService.shared.sendHeartbeat(lastChannel: label, deviceModel: model)
+        }
     }
 
     func isFavorite(_ channel: TVChannel) -> Bool {
