@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct SettingsView: View {
+    @EnvironmentObject private var store: ChannelStore
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -16,6 +17,7 @@ struct SettingsView: View {
                         VStack(spacing: 22) {
                             brandingHeroCard
                             linksCardSection
+                            recentlyWatchedSection
                             rightsFooterBadge
                         }
                         .padding(.horizontal, 18)
@@ -126,6 +128,64 @@ struct SettingsView: View {
                 )
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private var recentlyWatchedSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                HStack(spacing: 8) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(AlRayaTheme.gold)
+                    Text("شاهدته مؤخراً")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(.white)
+                }
+
+                Spacer()
+
+                if !store.recentChannels.isEmpty {
+                    Text("\(store.recentChannels.count) قناة")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(AlRayaTheme.gold)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(AlRayaTheme.goldSoft)
+                        .clipShape(Capsule())
+                }
+            }
+            .padding(.horizontal, 4)
+
+            if store.recentChannels.isEmpty {
+                HStack(spacing: 12) {
+                    Image(systemName: "tv")
+                        .font(.system(size: 20))
+                        .foregroundColor(AlRayaTheme.textSecondary)
+                    Text("لم تشاهد أي قناة مؤخراً بعد، ستظهر آخر القنوات التي تشغلها هنا.")
+                        .font(.system(size: 13))
+                        .foregroundColor(AlRayaTheme.textSecondary)
+                    Spacer()
+                }
+                .padding(16)
+                .background(AlRayaTheme.surface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(AlRayaTheme.border, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            } else {
+                LazyVStack(spacing: 10) {
+                    ForEach(store.recentChannels.prefix(15)) { channel in
+                        ChannelRowView(
+                            channel: channel,
+                            isFavorite: store.isFavorite(channel),
+                            onTap: { store.play(channel) },
+                            onToggleFavorite: { store.toggleFavorite(channel) }
+                        )
+                    }
+                }
+            }
         }
     }
 

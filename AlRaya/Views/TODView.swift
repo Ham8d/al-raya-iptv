@@ -1,33 +1,21 @@
 import SwiftUI
 
-/// Prominent navy-and-gold banner card that navigates to the TOD (beIN) section.
+/// Prominent navy-and-gold banner card with the official TOD logo that navigates to the TOD (beIN) section.
 struct TODSectionBannerCard: View {
     let channelCount: Int
 
     var body: some View {
         HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.36, green: 0.14, blue: 0.68),
-                                Color(red: 0.14, green: 0.25, blue: 0.65)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 60, height: 60)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(AlRayaTheme.gold.opacity(0.65), lineWidth: 1.2)
-                    )
-
-                Text("TOD")
-                    .font(.system(size: 19, weight: .black, design: .rounded))
-                    .foregroundColor(.white)
-            }
+            Image("TODLogo")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 62, height: 62)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(AlRayaTheme.gold.opacity(0.75), lineWidth: 1.4)
+                )
+                .shadow(color: Color.black.opacity(0.35), radius: 6, x: 0, y: 3)
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
@@ -37,10 +25,10 @@ struct TODSectionBannerCard: View {
 
                     Text("beIN")
                         .font(.system(size: 11, weight: .black, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(.black)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Color(red: 0.42, green: 0.18, blue: 0.78))
+                        .background(AlRayaTheme.gold)
                         .clipShape(Capsule())
                 }
 
@@ -75,7 +63,7 @@ struct TODSectionBannerCard: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(
                     LinearGradient(
-                        colors: [AlRayaTheme.gold.opacity(0.65), AlRayaTheme.navyBright.opacity(0.45)],
+                        colors: [AlRayaTheme.gold.opacity(0.7), AlRayaTheme.navyBright.opacity(0.45)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -168,7 +156,15 @@ struct TODView: View {
 
     private var todHeaderHero: some View {
         HStack(spacing: 14) {
-            AppLogoBadge(size: 56, showGlow: true)
+            Image("TODLogo")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 64, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(AlRayaTheme.gold.opacity(0.8), lineWidth: 1.5)
+                )
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
@@ -178,10 +174,10 @@ struct TODView: View {
 
                     Text("beIN")
                         .font(.system(size: 12, weight: .black, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(.black)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 3)
-                        .background(Color(red: 0.42, green: 0.18, blue: 0.78))
+                        .background(AlRayaTheme.gold)
                         .clipShape(Capsule())
 
                     LiveBadge()

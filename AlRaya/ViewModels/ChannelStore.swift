@@ -9,11 +9,15 @@ final class ChannelStore: ObservableObject {
     @Published var customPlaylists: [CustomPlaylist] = []
     @Published var customChannelsByPlaylist: [UUID: [TVChannel]] = [:]
 
+    @Published private(set) var allAvailableChannels: [TVChannel] = []
+    @Published private(set) var todChannels: [TVChannel] = []
+
     @Published var favoriteIDs: Set<String> = []
     @Published var recentIDs: [String] = []
     @Published var hideGeoBlocked: Bool = false {
         didSet {
             UserDefaults.standard.set(hideGeoBlocked, forKey: Keys.hideGeoBlocked)
+            rebuildChannelLists()
         }
     }
 
@@ -33,20 +37,44 @@ final class ChannelStore: ObservableObject {
     init() {
         loadUserPreferences()
         loadFromCacheIfAvailable()
+        rebuildChannelLists()
     }
 
-    // MARK: - Computed Collections
+    // MARK: - Indexed & Prioritized Collections
 
     var allCustomChannels: [TVChannel] {
         customPlaylists.flatMap { customChannelsByPlaylist[$0.id] ?? [] }
     }
 
-    var allAvailableChannels: [TVChannel] {
+    private func rebuildChannelLists() {
         let combined = allCustomChannels + channels
-        if hideGeoBlocked {
-            return combined.filter { !$0.isAllGeoBlocked }
+        let filtered = hideGeoBlocked ? combined.filter { !$0.isAllGeoBlocked } : combined
+
+        var beinList: [TVChannel] = []
+        var otherList: [TVChannel] = []
+        beinList.reserveCapacity(128)
+        otherList.reserveCapacity(filtered.count)
+
+        for ch in filtered {
+            if ch.isBeINChannel {
+                beinList.append(ch)
+            } else {
+                otherList.append(ch)
+            }
         }
-        return combined
+
+        beinList.sort { lhs, rhs in
+            let lArab = IPTVLocalization.arabCountrySet.contains(lhs.countryCode)
+            let rArab = IPTVLocalization.arabCountrySet.contains(rhs.countryCode)
+            if lArab != rArab { return lArab }
+            let lSports = lhs.categories.contains { $0.lowercased() == "sports" }
+            let rSports = rhs.categories.contains { $0.lowercased() == "sports" }
+            if lSports != rSports { return lSports }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        }
+
+        self.todChannels = beinList
+        self.allAvailableChannels = beinList + otherList
     }
 
     var favoriteChannels: [TVChannel] {
@@ -55,7 +83,10 @@ final class ChannelStore: ObservableObject {
             uniquingKeysWith: { first, _ in first }
         )
         return favoriteIDs.compactMap { lookup[$0] }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            .sorted { lhs, rhs in
+                if lhs.isBeINChannel != rhs.isBeINChannel { return lhs.isBeINChannel }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            }
     }
 
     var recentChannels: [TVChannel] {
@@ -64,28 +95,6 @@ final class ChannelStore: ObservableObject {
             uniquingKeysWith: { first, _ in first }
         )
         return recentIDs.compactMap { lookup[$0] }
-    }
-
-    var featuredCountries: [CountryGroup] {
-        let arab = countries.filter { $0.isArab }
-        if !arab.isEmpty {
-            return Array(arab.prefix(14))
-        }
-        return Array(countries.prefix(12))
-    }
-
-    var todChannels: [TVChannel] {
-        allAvailableChannels
-            .filter { $0.isBeINChannel }
-            .sorted { lhs, rhs in
-                let lArab = IPTVLocalization.arabCountrySet.contains(lhs.countryCode)
-                let rArab = IPTVLocalization.arabCountrySet.contains(rhs.countryCode)
-                if lArab != rArab { return lArab }
-                let lSports = lhs.categories.contains { $0.lowercased() == "sports" }
-                let rSports = rhs.categories.contains { $0.lowercased() == "sports" }
-                if lSports != rSports { return lSports }
-                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-            }
     }
 
     // MARK: - Loading & Refreshing
@@ -114,6 +123,7 @@ final class ChannelStore: ObservableObject {
             self.countries = catalog.countries
             self.categories = catalog.categories
             self.lastUpdated = catalog.updatedAt
+            rebuildChannelLists()
             IPTVService.shared.saveCachedCatalog(catalog)
         } catch {
             if channels.isEmpty {
@@ -131,6 +141,7 @@ final class ChannelStore: ObservableObject {
         countries = []
         categories = []
         lastUpdated = nil
+        rebuildChannelLists()
         await refreshCatalog(forceShowSpinner: true)
     }
 
@@ -155,12 +166,14 @@ final class ChannelStore: ObservableObject {
         )
         customPlaylists.insert(playlist, at: 0)
         customChannelsByPlaylist[newID] = parsedChannels
+        rebuildChannelLists()
         saveCustomPlaylists()
     }
 
     func removeCustomPlaylist(_ playlist: CustomPlaylist) {
         customPlaylists.removeAll { $0.id == playlist.id }
         customChannelsByPlaylist.removeValue(forKey: playlist.id)
+        rebuildChannelLists()
         saveCustomPlaylists()
     }
 
@@ -172,6 +185,7 @@ final class ChannelStore: ObservableObject {
                 customPlaylists[idx].channelCount = fetched.count
             }
         }
+        rebuildChannelLists()
         saveCustomPlaylists()
     }
 
@@ -217,17 +231,35 @@ final class ChannelStore: ObservableObject {
         }
     }
 
-    func relatedChannels(for channel: TVChannel, limit: Int = 24) -> [TVChannel] {
-        let sameCountry = allAvailableChannels.filter {
-            $0.id != channel.id && $0.countryCode == channel.countryCode
+    func relatedChannels(for channel: TVChannel, limit: Int = 30) -> [TVChannel] {
+        var result: [TVChannel] = []
+        var seen = Set<String>([channel.id])
+
+        // 1. Always prioritize beIN channels first
+        for ch in todChannels {
+            if seen.insert(ch.id).inserted {
+                result.append(ch)
+                if result.count >= limit { return result }
+            }
         }
-        if sameCountry.count >= 6 {
-            return Array(sameCountry.prefix(limit))
+
+        // 2. Same country channels
+        for ch in allAvailableChannels where ch.countryCode == channel.countryCode {
+            if seen.insert(ch.id).inserted {
+                result.append(ch)
+                if result.count >= limit { return result }
+            }
         }
-        let sameCategory = allAvailableChannels.filter {
-            $0.id != channel.id && $0.primaryCategoryID == channel.primaryCategoryID
+
+        // 3. Same category channels
+        for ch in allAvailableChannels where ch.primaryCategoryID == channel.primaryCategoryID {
+            if seen.insert(ch.id).inserted {
+                result.append(ch)
+                if result.count >= limit { return result }
+            }
         }
-        return Array((sameCountry + sameCategory).prefix(limit))
+
+        return result
     }
 
     // MARK: - Persistence

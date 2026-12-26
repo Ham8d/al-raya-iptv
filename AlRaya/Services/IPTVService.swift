@@ -225,6 +225,9 @@ final class IPTVService {
         )
 
         channels.sort { lhs, rhs in
+            let lBein = lhs.isBeINChannel
+            let rBein = rhs.isBeINChannel
+            if lBein != rBein { return lBein }
             let lArab = arabOrder[lhs.countryCode] ?? 999
             let rArab = arabOrder[rhs.countryCode] ?? 999
             if lArab != rArab { return lArab < rArab }

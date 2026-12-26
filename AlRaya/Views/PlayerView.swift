@@ -11,7 +11,7 @@ enum PlaybackState: Equatable {
 
 @MainActor
 final class StreamPlayerManager: ObservableObject {
-    @Published var player: AVPlayer = AVPlayer()
+    let player: AVPlayer = AVPlayer()
     @Published var state: PlaybackState = .loading
     @Published var currentStreamIndex: Int = 0
 
@@ -20,7 +20,19 @@ final class StreamPlayerManager: ObservableObject {
     private var failedToPlayObserver: NSObjectProtocol?
 
     init() {
+        player.preventsDisplaySleepDuringVideoPlayback = true
+        player.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
         configureAudioSession()
+    }
+
+    deinit {
+        itemStatusObserver?.invalidate()
+        timeControlObserver?.invalidate()
+        if let observer = failedToPlayObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        player.pause()
+        player.replaceCurrentItem(with: nil)
     }
 
     private func configureAudioSession() {
@@ -139,14 +151,20 @@ final class StreamPlayerManager: ObservableObject {
 struct NativeVideoPlayer: UIViewControllerRepresentable {
     let player: AVPlayer
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let controller = AVPlayerViewController()
         controller.player = player
+        controller.delegate = context.coordinator
         controller.showsPlaybackControls = true
         controller.allowsPictureInPicturePlayback = true
         controller.canStartPictureInPictureAutomaticallyFromInline = true
         controller.entersFullScreenWhenPlaybackBegins = false
         controller.exitsFullScreenWhenPlaybackEnds = false
+        controller.updatesNowPlayingInfoCenter = false
         controller.videoGravity = .resizeAspect
         controller.view.backgroundColor = .black
         return controller
@@ -157,6 +175,32 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
             uiViewController.player = player
         }
     }
+
+    final class Coordinator: NSObject, AVPlayerViewControllerDelegate {
+        func playerViewController(
+            _ playerViewController: AVPlayerViewController,
+            willBeginFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
+        ) {
+            let player = playerViewController.player
+            coordinator.animate(alongsideTransition: nil) { _ in
+                if let player = player, player.timeControlStatus == .paused {
+                    player.play()
+                }
+            }
+        }
+
+        func playerViewController(
+            _ playerViewController: AVPlayerViewController,
+            willEndFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
+        ) {
+            let player = playerViewController.player
+            coordinator.animate(alongsideTransition: nil) { _ in
+                if let player = player, player.timeControlStatus == .paused {
+                    player.play()
+                }
+            }
+        }
+    }
 }
 
 struct PlayerView: View {
@@ -165,7 +209,7 @@ struct PlayerView: View {
 
     @State private var activeChannel: TVChannel
     @StateObject private var playerManager = StreamPlayerManager()
-    @State private var copiedToast: Bool = false
+    @State private var hasStartedPlayback: Bool = false
 
     init(channel: TVChannel) {
         _activeChannel = State(initialValue: channel)
@@ -179,7 +223,7 @@ struct PlayerView: View {
     }
 
     private var relatedChannels: [TVChannel] {
-        store.relatedChannels(for: activeChannel, limit: 24)
+        store.relatedChannels(for: activeChannel, limit: 30)
     }
 
     var body: some View {
@@ -198,7 +242,7 @@ struct PlayerView: View {
                             if activeChannel.streams.count > 1 {
                                 streamSelectorSection
                             }
-                            actionButtonsRow
+                            refreshStreamButton
                             if !relatedChannels.isEmpty {
                                 relatedSection
                             }
@@ -208,30 +252,14 @@ struct PlayerView: View {
                     }
                 }
             }
-
-            if copiedToast {
-                VStack {
-                    Spacer()
-                    Text("تم نسخ رابط البث")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 10)
-                        .background(AlRayaTheme.gold)
-                        .clipShape(Capsule())
-                        .padding(.bottom, 28)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
         }
         .preferredColorScheme(.dark)
         .onAppear {
+            guard !hasStartedPlayback else { return }
+            hasStartedPlayback = true
             if AppIntegrityGuard.verifyIntegrity() {
                 playerManager.play(channel: activeChannel, streamIndex: 0)
             }
-        }
-        .onDisappear {
-            playerManager.stop()
         }
     }
 
@@ -450,70 +478,39 @@ struct PlayerView: View {
         }
     }
 
-    private var actionButtonsRow: some View {
-        HStack(spacing: 10) {
-            Button {
-                playerManager.play(channel: activeChannel, streamIndex: playerManager.currentStreamIndex)
-            } label: {
-                Label("تحديث البث", systemImage: "arrow.clockwise")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
-                    .background(AlRayaTheme.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(AlRayaTheme.border, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    private var refreshStreamButton: some View {
+        Button {
+            playerManager.play(channel: activeChannel, streamIndex: playerManager.currentStreamIndex)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 16, weight: .bold))
+                Text("تحديث البث")
+                    .font(.system(size: 16, weight: .bold))
             }
-            .buttonStyle(.plain)
-
-            Button {
-                if let urlStr = currentSource?.url {
-                    UIPasteboard.general.string = urlStr
-                    withAnimation { copiedToast = true }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                        withAnimation { copiedToast = false }
-                    }
-                }
-            } label: {
-                Label("نسخ الرابط", systemImage: "doc.on.doc")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
-                    .background(AlRayaTheme.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(AlRayaTheme.border, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                openInVLC()
-            } label: {
-                Label("VLC", systemImage: "play.rectangle.on.rectangle")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(AlRayaTheme.gold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
-                    .background(AlRayaTheme.goldSoft)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(AlRayaTheme.gold.opacity(0.4), lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .buttonStyle(.plain)
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .background(
+                LinearGradient(
+                    colors: [AlRayaTheme.navyBright, AlRayaTheme.surfaceElevated],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(AlRayaTheme.gold.opacity(0.65), lineWidth: 1.2)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: AlRayaTheme.navyBright.opacity(0.28), radius: 8, x: 0, y: 4)
         }
+        .buttonStyle(.plain)
     }
 
     private var relatedSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("قنوات مشابهة")
+            Text("قنوات مقترحة")
                 .font(.system(size: 15, weight: .bold))
                 .foregroundColor(.white)
 
@@ -534,14 +531,5 @@ struct PlayerView: View {
                 }
             }
         }
-    }
-
-    private func openInVLC() {
-        guard let urlStr = currentSource?.url,
-              let encoded = urlStr.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let vlcURL = URL(string: "vlc-x-callback://x-callback-url/stream?url=\(encoded)") else {
-            return
-        }
-        UIApplication.shared.open(vlcURL)
     }
 }

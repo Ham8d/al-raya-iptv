@@ -5,16 +5,12 @@ struct HomeView: View {
     var onOpenSettings: () -> Void = {}
 
     @State private var searchText: String = ""
-    @State private var selectedCountryCode: String? = nil
     @State private var selectedCategoryID: String? = nil
     @State private var displayLimit: Int = 80
 
     private var filteredChannels: [TVChannel] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return store.allAvailableChannels.filter { ch in
-            if let code = selectedCountryCode, ch.countryCode != code {
-                return false
-            }
             if let cat = selectedCategoryID,
                !ch.categories.contains(where: { $0.lowercased() == cat }) {
                 return false
@@ -50,7 +46,6 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .onChange(of: searchText) { _ in displayLimit = 80 }
-            .onChange(of: selectedCountryCode) { _ in displayLimit = 80 }
             .onChange(of: selectedCategoryID) { _ in displayLimit = 80 }
         }
     }
@@ -85,10 +80,10 @@ struct HomeView: View {
 
                 SearchBarView(
                     text: $searchText,
-                    placeholder: "ابحث عن أي قناة أو دولة في العالم..."
+                    placeholder: "ابحث عن أي قناة في التطبيق..."
                 )
 
-                if searchText.isEmpty && selectedCountryCode == nil && selectedCategoryID == nil {
+                if searchText.isEmpty && selectedCategoryID == nil {
                     NavigationLink {
                         TODView()
                     } label: {
@@ -97,11 +92,6 @@ struct HomeView: View {
                     .buttonStyle(.plain)
                 }
 
-                if searchText.isEmpty && selectedCountryCode == nil && selectedCategoryID == nil && !store.recentChannels.isEmpty {
-                    recentChannelsShelf
-                }
-
-                quickCountriesStrip
                 quickCategoriesStrip
 
                 HStack {
@@ -128,7 +118,6 @@ struct HomeView: View {
                         actionTitle: "إعادة ضبط الفلاتر"
                     ) {
                         searchText = ""
-                        selectedCountryCode = nil
                         selectedCategoryID = nil
                     }
                 } else {
@@ -229,61 +218,6 @@ struct HomeView: View {
         }
     }
 
-    private var recentChannelsShelf: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("شاهدته مؤخراً")
-                .font(.system(size: 15, weight: .bold))
-                .foregroundColor(.white)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(store.recentChannels.prefix(10)) { channel in
-                        Button {
-                            store.play(channel)
-                        } label: {
-                            VStack(spacing: 8) {
-                                ChannelLogoView(urlString: channel.logoURL, fallbackText: channel.name, size: 54)
-                                Text(channel.name)
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
-                                    .frame(width: 82)
-                            }
-                            .padding(10)
-                            .background(AlRayaTheme.surface)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(AlRayaTheme.border, lineWidth: 1)
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-    }
-
-    private var quickCountriesStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                countryPill(flag: "🌍", title: "كل العالم", isSelected: selectedCountryCode == nil) {
-                    selectedCountryCode = nil
-                }
-
-                ForEach(store.featuredCountries) { country in
-                    countryPill(
-                        flag: country.flag,
-                        title: country.nameAr,
-                        isSelected: selectedCountryCode == country.code
-                    ) {
-                        selectedCountryCode = (selectedCountryCode == country.code) ? nil : country.code
-                    }
-                }
-            }
-        }
-    }
-
     private var quickCategoriesStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -302,25 +236,6 @@ struct HomeView: View {
                 }
             }
         }
-    }
-
-    private func countryPill(flag: String, title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Text(flag)
-                Text(title)
-                    .font(.system(size: 13, weight: isSelected ? .bold : .medium))
-            }
-            .foregroundColor(isSelected ? .white : .white.opacity(0.92))
-            .padding(.horizontal, 13)
-            .padding(.vertical, 8)
-            .background(isSelected ? AlRayaTheme.navyBright : AlRayaTheme.surface)
-            .overlay(
-                Capsule().stroke(isSelected ? AlRayaTheme.gold.opacity(0.8) : AlRayaTheme.border, lineWidth: 1)
-            )
-            .clipShape(Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     private func categoryPill(title: String, icon: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
@@ -347,14 +262,9 @@ struct HomeView: View {
         if !searchText.isEmpty {
             return "نتائج البحث"
         }
-        var parts: [String] = []
-        if let code = selectedCountryCode,
-           let country = store.countries.first(where: { $0.code == code }) {
-            parts.append("\(country.flag) \(country.nameAr)")
-        }
         if let catID = selectedCategoryID {
-            parts.append(IPTVLocalization.categoryNameAr(for: catID))
+            return IPTVLocalization.categoryNameAr(for: catID)
         }
-        return parts.isEmpty ? "جميع القنوات" : parts.joined(separator: " • ")
+        return "جميع القنوات"
     }
 }
