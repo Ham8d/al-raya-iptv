@@ -1,0 +1,60 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Al-Raya iOS Unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          set -e
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+      - name: Generate Xcode Project
+        script: |
+          set -e
+          xcodegen generate --spec project.yml
+          ls -la AlRaya.xcodeproj
+      - name: Build Unsigned iOS App (arm64)
+        script: |
+          set -e
+          xcodebuild \
+            -project AlRaya.xcodeproj \
+            -scheme AlRaya \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            clean build
+      - name: Package Unsigned IPA
+        script: |
+          set -e
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/AlRaya.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: Built .app bundle not found at $APP_PATH"
+            find build -maxdepth 5
+            exit 1
+          fi
+          rm -rf build/ipa build/ios/ipa
+          mkdir -p build/ipa/Payload build/ios/ipa
+          cp -R "$APP_PATH" build/ipa/Payload/
+          rm -rf build/ipa/Payload/AlRaya.app/_CodeSignature
+          (cd build/ipa && zip -qry ../ios/ipa/AlRaya.ipa Payload)
+          ls -lh build/ios/ipa/AlRaya.ipa
+    artifacts:
+      - build/ios/ipa/*.ipa

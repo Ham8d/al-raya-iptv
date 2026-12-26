@@ -1,0 +1,15 @@
+# Xcode & Build Artifacts
+build/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcuserstate
+*.xcuserdata
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
